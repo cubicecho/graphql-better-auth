@@ -46,3 +46,33 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Once, outside the matrix: the docs don't depend on the peer versions.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # llms.txt is generated at pack time and not committed. Writing it here
+      # fails on a bad page or export, and gives the check links to follow.
+      - name: Agent docs
+        run: |
+          npx agent-docs llms
+          npx agent-docs check
+
+      - name: Package contents
+        run: |
+          npm pack --dry-run --ignore-scripts 2>&1 | tee pack.log
+          grep -q ' llms.txt$' pack.log
+          grep -q '_agents/docs/01-install.md' pack.log
+          grep -q '_agents/docs/common-mistakes.md' pack.log
