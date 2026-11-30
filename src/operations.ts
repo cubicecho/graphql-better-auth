@@ -14,6 +14,8 @@ export interface AuthEndpoint {
     body?: unknown;
     query?: unknown;
     headers?: Headers;
+    request?: Request;
+    asResponse?: false;
     returnHeaders: true;
   }): Promise<{ headers: Headers | null; response: unknown }>;
   path?: string;
@@ -43,6 +45,8 @@ interface ZodLike {
 export interface AuthLike {
   api: object;
   options: BetterAuthOptions;
+  /** What better-auth resolved from the options. `betterAuth()` always sets it. */
+  $context?: Promise<{ baseURL: string }>;
 }
 
 export type OperationKind = 'query' | 'mutation';
