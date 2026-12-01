@@ -82,7 +82,7 @@ export interface BetterAuthGraphQL<TContext> {
 
 /**
  * better-auth's endpoints as SDL and resolvers, for any GraphQL server. Pair it
- * with `applyBetterAuthGraphQL` to extend a graphql-js schema in place.
+ * with `applyBetterAuthGraphQL` to extend a graphql-js schema.
  */
 export function betterAuthGraphQL<TContext>(
   auth: AuthLike,
@@ -137,8 +137,8 @@ function withOverrides<TContext>(
 }
 
 /**
- * Extends `schema` with the operations and sets their resolvers. A scalar the
- * schema does not have yet is declared; the resolvers hand it JSON values.
+ * Returns a new schema: `schema` with the operations and their resolvers. A
+ * scalar it does not have yet is declared; the resolvers hand it JSON values.
  *
  * @throws If a field it adds is already on Query or Mutation.
  */

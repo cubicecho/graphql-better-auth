@@ -29,14 +29,18 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "llms.txt",
+    "_agents/docs"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "npm run build",
+    "llms": "agent-docs llms",
+    "docs:check": "agent-docs check",
+    "prepack": "npm run build && agent-docs llms",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -53,6 +57,7 @@
     "@better-auth/api-key": "1.7.10",
     "@better-auth/core": "1.7.10",
     "@biomejs/biome": "2.4.6",
+    "@cubicecho/agent-docs": "^0.2.2",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^10.0.1",
