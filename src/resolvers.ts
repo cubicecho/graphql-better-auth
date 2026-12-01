@@ -1,11 +1,13 @@
 import { isAPIError } from 'better-auth/api';
 import { GraphQLError, type GraphQLResolveInfo } from 'graphql';
+import { clientRequest } from './client-request.ts';
 import { type JsonSchema, typesOf } from './json-schema.ts';
 import { type AuthEndpoint, type AuthLike, type AuthOperation, OPEN_BODY_ARG } from './operations.ts';
 
 // One resolver per operation: put each argument where its endpoint reads it,
-// call the endpoint with the request's headers, hand back what it returns.
-// better-auth does its own checks (session, fresh session, ownership), so a
+// call the endpoint as the REST route would be called, with the request's
+// headers, and hand back what it returns. better-auth does its own checks
+// (session, fresh session, ownership, what only server code may ask for), so a
 // resolver adds none; `before` is where a host adds its own.
 
 export interface OperationCall<TContext> {
@@ -82,10 +84,14 @@ export function createResolver<TContext>(
       const endpoint = (auth.api as Record<string, AuthEndpoint>)[operation.name];
       if (!endpoint) throw new Error(`graphql-better-auth: auth.api.${operation.name} is gone`);
       try {
+        const request = await clientRequest(auth, operation, options.headers(context));
         const { headers, response } = await endpoint({
           ...(operation.hasBody ? { body: call.body } : {}),
           ...(operation.hasQuery ? { query: call.query } : {}),
-          headers: options.headers(context),
+          headers: request.headers,
+          request,
+          // A call with a request answers with a Response unless told otherwise.
+          asResponse: false,
           returnHeaders: true,
         });
         if (headers) options.onResponseHeaders?.(headers, call);
