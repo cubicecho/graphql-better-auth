@@ -28,7 +28,7 @@ import { applyBetterAuthGraphQL, betterAuthGraphQL } from '@cubicecho/graphql-be
 import { betterAuth } from 'better-auth';
 import { bearer, magicLink } from 'better-auth/plugins';
 
-const auth = betterAuth({ /* database, secret, … */ plugins: [bearer(), magicLink({ sendMagicLink })] });
+const auth = betterAuth({ /* database, secret, baseURL, … */ plugins: [bearer(), magicLink({ sendMagicLink })] });
 
 const built = betterAuthGraphQL<Context>(auth, {
   headers: (ctx) => ctx.headers, // where better-auth finds the session: cookie or bearer token
@@ -52,6 +52,19 @@ mutation { signInMagicLink(email: "ada@example.com") { status } }
 mutation { magicLinkVerify(token: "…") { token user { id email } } }
 query { getSession { user { email } session { expiresAt } } }
 ```
+
+Set `baseURL`, or list your own origin in `trustedOrigins`. better-auth can't learn its address from a GraphQL request,
+so without either it refuses a browser's sign-in with `INVALID_ORIGIN`, and an absolute `callbackURL` on your own site
+with `INVALID_CALLBACK_URL`.
+
+## What better-auth checks
+
+Every call carries a request, so better-auth treats the caller as a client. `callbackURL`, `errorCallbackURL`,
+`newUserCallbackURL` and `redirectTo` are limited to `trustedOrigins`, as over HTTP. An operation in `disabledPaths` is
+not served.
+
+The rest of better-auth's HTTP router doesn't run for a GraphQL call: rate limits, plugins' `onRequest` (captcha), and
+the origin check on a call with a session cookie. Do those in `before` or in front of your server.
 
 ## Options
 

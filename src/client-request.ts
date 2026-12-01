@@ -50,6 +50,23 @@ async function baseUrl(auth: AuthLike, headers: Headers): Promise<string> {
   const { baseURL, basePath = DEFAULT_BASE_PATH } = auth.options;
   const fallback = typeof baseURL === 'object' ? baseURL.fallback : undefined;
   const host = headers.get('host');
-  const origin = host ? `http://${host}` : fallback ? new URL(fallback).origin : FALLBACK_ORIGIN;
+  const origin = host
+    ? `${isLoopback(host) ? 'http' : 'https'}://${host}`
+    : fallback
+      ? new URL(fallback).origin
+      : FALLBACK_ORIGIN;
   return `${origin}${basePath}`;
+}
+
+/**
+ * Whether a `Host` header names this machine. better-auth takes the scheme of its links from the request's address when
+ * nothing configures it, and a GraphQL request's headers do not say: it is `https`, as better-auth itself assumes of
+ * headers alone, except on loopback.
+ */
+function isLoopback(host: string): boolean {
+  const name = host
+    .replace(/:\d+$/, '')
+    .replace(/^\[|\]$/g, '')
+    .toLowerCase();
+  return name === 'localhost' || name.endsWith('.localhost') || name === '::1' || /^127(\.\d{1,3}){3}$/.test(name);
 }

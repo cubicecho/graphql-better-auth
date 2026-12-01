@@ -3,6 +3,7 @@ import { GraphQLError, type GraphQLResolveInfo } from 'graphql';
 import { clientRequest } from './client-request.ts';
 import { type JsonSchema, typesOf } from './json-schema.ts';
 import { type AuthEndpoint, type AuthLike, type AuthOperation, OPEN_BODY_ARG } from './operations.ts';
+import { routerChecks } from './router-checks.ts';
 
 // One resolver per operation: put each argument where its endpoint reads it,
 // call the endpoint as the REST route would be called, with the request's
@@ -85,6 +86,7 @@ export function createResolver<TContext>(
       if (!endpoint) throw new Error(`graphql-better-auth: auth.api.${operation.name} is gone`);
       try {
         const request = await clientRequest(auth, operation, options.headers(context));
+        await routerChecks(auth, operation, { body: call.body, query: call.query, request });
         const { headers, response } = await endpoint({
           ...(operation.hasBody ? { body: call.body } : {}),
           ...(operation.hasQuery ? { query: call.query } : {}),
