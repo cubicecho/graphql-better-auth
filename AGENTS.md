@@ -15,13 +15,17 @@ still its main consumer.
 - `src/operations.ts`: reads endpoints and models off the auth instance (`describeOperations`, `describeModels`).
 - `src/sdl.ts`: JSON Schema to SDL (`SdlBuilder`).
 - `src/resolvers.ts`: one resolver per operation, and `toGraphQLError`.
+- `src/client-request.ts`: the request each call carries, standing for the REST one.
+- `src/router-checks.ts`: the checks better-auth makes in its HTTP router, which a GraphQL call skips.
 - `src/json-schema.ts`: the slice of JSON Schema better-auth uses, and its helpers.
 
 ## Rules
 
 - The surface is derived from the auth instance, never listed. Do not hardcode endpoint names except as exceptions
   (`HTTP_ONLY`, `REDIRECT_ARGS`, `USER_INPUT_PATHS`, `BUILT_IN_PATCHES`), each with a comment saying why.
-- A resolver adds no auth checks of its own: better-auth does them. Host rules go in `before` or `around`.
+- A resolver adds no auth checks of its own: better-auth does them, and `router-checks.ts` asks it for the ones in its
+  router. A change to either gets a case compared with the call over HTTP (`src/client-request.test.ts`,
+  `src/http-parity.test.ts`). Host rules go in `before` or `around`.
 - What GraphQL cannot express (open records, unions of unlike things, untyped values) becomes the JSON scalar rather
   than a guess.
 - `BUILT_IN_PATCHES` fixes places where better-auth's documented response is wrong. Every patch has a `reason`, and an
