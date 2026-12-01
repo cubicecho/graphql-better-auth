@@ -1,3 +1,11 @@
+## [1.1.2](https://github.com/cubicecho/graphql-better-auth/compare/v1.1.1...v1.1.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* limit redirects to trustedOrigins and honour disabledPaths ([5619102](https://github.com/cubicecho/graphql-better-auth/commit/56191022d6356c10dc0d3765f9cdae590a568d62))
+* make links https with a dynamic baseURL ([ad0db9e](https://github.com/cubicecho/graphql-better-auth/commit/ad0db9e1cc44ff442ea6e8eebeebd9380f265931))
+
 ## [1.1.1](https://github.com/cubicecho/graphql-better-auth/compare/v1.1.0...v1.1.1) (2026-11-30)
 
 
