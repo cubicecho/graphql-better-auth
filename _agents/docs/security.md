@@ -1,20 +1,50 @@
 # Security: what the host must check
 
-Which of better-auth's protections run on a GraphQL call and which don't, because a resolver calls `auth.api` with headers and no HTTP request, and what to add for those that don't.
+Which of better-auth's protections run on a GraphQL call, which run only in its HTTP handler and so stay the host's job, and what to add for those.
 
-Session, freshness and ownership checks run as usual, from `headers`. So do better-auth's `hooks` and database hooks. Checks made in better-auth's HTTP handler, or that need the request itself, don't run:
+A resolver calls `auth.api` as a client. It passes the headers you return and a `Request` for the operation's REST route, but the call doesn't go through better-auth's HTTP handler.
+
+- [What better-auth checks](#what-better-auth-checks)
+- [What the host must add](#what-the-host-must-add)
+- [Set `baseURL` and `trustedOrigins`](#set-baseurl-and-trustedorigins)
+- [Serve an allowlist](#serve-an-allowlist)
+- [Anonymous callers](#anonymous-callers)
+
+## What better-auth checks
+
+These run as they do over HTTP:
+
+- Session, freshness and ownership checks, better-auth's `hooks`, and database hooks.
+- What better-auth keeps for server code: arguments such as `userId` that a client may not name, and endpoints a plugin closes to clients. Both fail with the REST route's error.
+- The origin check of `signInEmail`, `signUpEmail`, `signInMagicLink` and `sendVerificationOTP`. It applies to a call with a cookie, `Origin`, `Referer` or `Sec-Fetch-*` header, and refuses it unless its `Origin` (else its `Referer`) is in `trustedOrigins`.
+- The check of `requestPasswordReset`'s `redirectTo` against `trustedOrigins`.
+
+A refused origin or redirect is a `FORBIDDEN` error. See [errors.md](errors.md) for the codes.
+
+## What the host must add
+
+These run only in better-auth's HTTP handler:
 
 | Protection | Over GraphQL | Add |
 | --- | --- | --- |
 | `rateLimit` | not applied | a limiter in `before`, or in front of the server |
-| Origin and CSRF check | not applied | an origin check, or a required custom header, on the GraphQL endpoint when it takes cookies |
-| `trustedOrigins` check of `callbackURL` and other redirect arguments | not applied to the call; a link opened over HTTP is still checked | `omitArgs`, or set the value in `around` |
-| Plugin `onRequest` / `onResponse` hooks (such as captcha) | not run | the same check in `before` |
-| Arguments a plugin refuses from clients by looking for a request | accepted | `omitArgs`, or leave the operation out of `include` |
+| Router-wide CSRF check of calls that carry a cookie | not applied beyond the operations named above | an origin check, or a required custom header, on the GraphQL endpoint when it takes cookies |
+| Router-wide check of `callbackURL`, `errorCallbackURL` and `newUserCallbackURL` | not applied | `omitArgs`, or set the value in `around` |
+| `disabledPaths` | not applied | `exclude` |
+| Plugin `onRequest` and `onResponse` hooks (such as captcha) and router `middlewares` | not run | the same check in `before` |
+
+## Set `baseURL` and `trustedOrigins`
+
+`trustedOrigins` holds the origins of the pages that call your GraphQL endpoint. `baseURL`'s own origin is always trusted.
+
+- Set `baseURL`. Without it, better-auth has no origin of its own to trust on a GraphQL call, and refuses a sign-in from a browser whose origin `trustedOrigins` doesn't list.
+- With a `baseURL` of `allowedHosts`, set its `protocol` as well. It decides the scheme of emailed links.
+- With a string `baseURL`, `redirectTo` is checked against a fixed list. When `trustedOrigins` is a function, origins it adds only for a given request don't count there.
+- better-auth turns its origin checks off under `NODE_ENV=test`. To test them, set `advanced: { disableOriginCheck: false, disableCSRFCheck: false }`.
 
 ## Serve an allowlist
 
-Always pass `include`. Then read each operation's arguments and omit those that name another user or a redirect:
+Always pass `include`. Then read each operation's arguments (`describeOperations` lists them) and omit redirects and what your clients have no use for:
 
 ```ts
 import { betterAuthGraphQL } from '@cubicecho/graphql-better-auth';
@@ -49,8 +79,6 @@ export const built = betterAuthGraphQL<Context>(auth, {
 
 `x-forwarded-for` is only as good as the proxy that sets it. A mutation changed to a query with `kinds` needs the same check.
 
-Some plugin endpoints take a `userId` or `email` meant for server code, and refuse it from clients only when there is a request. Omit those arguments for every operation you serve, or leave the operation out. `describeOperations` lists every argument.
+## Anonymous callers
 
-## Always return headers
-
-better-auth treats a call with neither a request nor headers as trusted server code, and then acts for whichever `userId` the arguments name. `headers` must return a `Headers` for anonymous calls too. An empty `new Headers()` is anonymous; `undefined` is not.
+A call whose `headers` hold no session is anonymous. `new Headers()` and `undefined` mean the same, so a call never runs as trusted server code. To act for a user without their session, call `auth.api` from your own resolver.

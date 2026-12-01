@@ -21,6 +21,8 @@ Some endpoints fail by redirecting: spending a magic link twice redirects to `?e
 
 Anything else (another status, a database error) is thrown unchanged, so your server has to mask unexpected errors.
 
+Origin and redirect checks fail as `FORBIDDEN`, with an `authCode` of `INVALID_ORIGIN`, `MISSING_OR_NULL_ORIGIN` or `INVALID_CALLBACK_URL`. [security.md](security.md) lists the operations they cover.
+
 ## Change what clients see
 
 `mapError` gets what the endpoint threw, and what it **returns** is thrown to the caller. Build on `toGraphQLError`, which leaves errors it doesn't know alone:

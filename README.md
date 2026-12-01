@@ -63,7 +63,7 @@ console.log(JSON.stringify(session.data, null, 2));
 ```
 
 Before you go live, read [Security](https://github.com/cubicecho/graphql-better-auth/blob/main/_agents/docs/security.md):
-better-auth's rate limits and origin check don't apply to GraphQL calls.
+better-auth's rate limits and router-wide CSRF check don't run on GraphQL calls, so they are yours to add.
 
 ## Documentation
 

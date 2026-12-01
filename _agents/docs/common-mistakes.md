@@ -2,9 +2,10 @@
 
 Mistakes that are easy to make with this package, what each one does, and the fix.
 
-- [Relying on better-auth's rate limits and origin check](#relying-on-better-auths-rate-limits-and-origin-check)
+- [Relying on better-auth's rate limits and CSRF check](#relying-on-better-auths-rate-limits-and-csrf-check)
+- [Offering redirect arguments](#offering-redirect-arguments)
+- [Leaving out `baseURL` or `trustedOrigins`](#leaving-out-baseurl-or-trustedorigins)
 - [Serving everything](#serving-everything)
-- [Returning no headers](#returning-no-headers)
 - [Cookie sessions without `onResponseHeaders`](#cookie-sessions-without-onresponseheaders)
 - [Keying options by the field name](#keying-options-by-the-field-name)
 - [Branching on `extensions.code`](#branching-on-extensionscode)
@@ -15,13 +16,50 @@ Mistakes that are easy to make with this package, what each one does, and the fi
 
 The snippets are the options to pass to `betterAuthGraphQL`, unless they show a whole file. [01-install.md](01-install.md) has the wiring around them.
 
-## Relying on better-auth's rate limits and origin check
+## Relying on better-auth's rate limits and CSRF check
 
-They run in better-auth's HTTP handler, so a GraphQL call skips them: with `rateLimit` enabled, every call goes through, and a cookie-authenticated mutation from another origin is not refused. Do both in `before` or in front of the server, as [security.md](security.md) shows.
+Both run in better-auth's HTTP handler, which a GraphQL call doesn't go through. `rateLimit` counts no GraphQL call, and a cookie-authenticated mutation such as `updateUser` gets no origin check from better-auth. Do both in `before` or in front of the server, as [security.md](security.md) shows.
+
+## Offering redirect arguments
+
+Only `requestPasswordReset`'s `redirectTo` is checked against `trustedOrigins` on the call. `callbackURL`, `errorCallbackURL` and `newUserCallbackURL` are not. Omit them, and set the one you need in `around`:
+
+```ts
+import type { BetterAuthGraphQLOptions } from '@cubicecho/graphql-better-auth';
+
+export const options: BetterAuthGraphQLOptions<{ headers: Headers }> = {
+  headers: (context) => context.headers,
+  include: ['signInSocial'],
+  operations: {
+    signInSocial: {
+      omitArgs: ['callbackURL', 'errorCallbackURL', 'newUserCallbackURL'],
+      around: async (call, next) => {
+        call.body.callbackURL = 'https://app.example.com/welcome';
+        return next();
+      },
+    },
+  },
+};
+```
+
+## Leaving out `baseURL` or `trustedOrigins`
+
+Sign-in works from a script and fails with `Invalid origin` from a browser, because `signInEmail`, `signUpEmail`, `signInMagicLink` and `sendVerificationOTP` check the caller's `Origin`. Set `baseURL`, and list in `trustedOrigins` every other origin your pages are served from:
+
+```ts
+import { betterAuth } from 'better-auth';
+
+export const auth = betterAuth({
+  baseURL: 'https://api.example.com',
+  trustedOrigins: ['https://app.example.com'],
+});
+```
+
+A server that forwards a browser's cookies must forward its `Origin` too, or those calls fail with `Missing or null Origin`.
 
 ## Serving everything
 
-Without `include`, every client endpoint of every plugin becomes a field, with all its arguments. Some plugins refuse an argument such as `userId` from clients only when there is an HTTP request, and here there is none.
+Without `include`, every client endpoint of every plugin becomes a field, with all its arguments, and so does each one a plugin adds later. List what your clients use:
 
 ```ts
 import type { BetterAuthGraphQLOptions } from '@cubicecho/graphql-better-auth';
@@ -29,24 +67,9 @@ import type { BetterAuthGraphQLOptions } from '@cubicecho/graphql-better-auth';
 export const options: BetterAuthGraphQLOptions<{ headers: Headers }> = {
   headers: (context) => context.headers,
   include: ['createApiKey', 'listApiKeys'],
-  operations: { createApiKey: { omitArgs: ['userId', 'organizationId'] } },
+  operations: { createApiKey: { omitArgs: ['userId'] } }, // refused from clients, so not worth offering
 };
 ```
-
-## Returning no headers
-
-`headers` returning `undefined` makes better-auth take the call for trusted server code. An anonymous client can then act as the user it names in a `userId` argument, and calls that need a session fail with `Headers is required`. Return an empty `Headers` instead:
-
-```ts
-import type { BetterAuthGraphQLOptions } from '@cubicecho/graphql-better-auth';
-
-export const options: BetterAuthGraphQLOptions<{ request?: Request }> = {
-  headers: (context) => context.request?.headers ?? new Headers(),
-  include: ['getSession', 'signOut'],
-};
-```
-
-For Node's `req.headers`, which is not a `Headers`, use `fromNodeHeaders` from `better-auth/node` rather than a cast. See [sessions.md](sessions.md).
 
 ## Cookie sessions without `onResponseHeaders`
 

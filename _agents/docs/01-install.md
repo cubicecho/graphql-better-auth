@@ -15,7 +15,7 @@ npm install @cubicecho/graphql-better-auth better-auth graphql
 
 ## The auth instance
 
-The other pages import this file as `./auth.js`. Replace the memory adapter with your database.
+The other pages import this file as `./auth.js`. Replace the memory adapter with your database, set `baseURL` to where better-auth is served, and add `trustedOrigins` for pages on other origins: sign-in from a browser depends on both. See [security.md](security.md).
 
 ```ts
 // auth.ts

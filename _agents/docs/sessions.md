@@ -6,7 +6,7 @@ How a call finds its session through `headers`, and how to forward the cookies b
 
 With better-auth's `bearer()` plugin, clients send `Authorization: Bearer <token>`, where `token` is in the result of `signInEmail`, `signUpEmail` or `magicLinkVerify`. Returning the request's headers from `headers` is enough.
 
-`headers` must return a `Headers` for every request. On Node's `http` or Express, convert:
+`headers` is typed to return a `Headers`. On Node's `http` or Express, convert:
 
 ```ts
 import type { IncomingMessage } from 'node:http';
@@ -24,7 +24,9 @@ export const built = betterAuthGraphQL<Context>(auth, {
 });
 ```
 
-Never return `undefined`: better-auth takes a call without headers for trusted server code. See [security.md](security.md).
+A request without a session is anonymous, whether `headers` returns an empty `Headers` or nothing.
+
+Callbacks that better-auth hands a `request`, such as `sendVerificationEmail`, get one for the operation's REST route, with the headers you returned (less those that describe a body) and no body.
 
 ## Cookies
 
@@ -61,7 +63,8 @@ export async function handle(request: Request): Promise<Response> {
 
 - Use `getSetCookie()` and `append`, so several cookies stay separate.
 - The GraphQL endpoint must be on the same site as better-auth's `baseURL`. The cookies are `SameSite=Lax`, belong to the host that sets them, and are `Secure` with a `__Secure-` name when `baseURL` is https.
-- A cookie-authenticated mutation needs CSRF protection of its own. better-auth's origin check doesn't run here: see [security.md](security.md).
+- A cookie-authenticated mutation needs CSRF protection of its own. better-auth's router-wide check doesn't run here: see [security.md](security.md).
+- Forward the browser's `Origin` with its cookies. Sign-in with a cookie and no `Origin` or `Referer` fails with `Missing or null Origin`.
 - `onResponseHeaders` is synchronous, and is not called when the endpoint fails or `around` answers without `next()`. With the bearer plugin, the headers also hold `set-auth-token`.
 
 ## OAuth sign-in

@@ -36,6 +36,7 @@ npm run docs:check  # page sizes, links, the README pointer and what ships; run 
 - `src/operations.ts`: reads endpoints and models off the auth instance.
 - `src/sdl.ts`: JSON Schema to SDL.
 - `src/resolvers.ts`: one resolver per operation, and the error mapping.
+- `src/client-request.ts`: the request each call carries, standing for the REST one.
 - `src/json-schema.ts`: the slice of JSON Schema better-auth uses, and its helpers.
 - `_agents/docs/`: pages for agents using the package; they ship with it.
 
@@ -46,6 +47,8 @@ npm run docs:check  # page sizes, links, the README pointer and what ships; run 
   install and one quick start, with absolute links.
 - Derive the surface from the auth instance, never list it. Do not hardcode endpoint names except as exceptions
   (`HTTP_ONLY`, `REDIRECT_ARGS`, `USER_INPUT_PATHS`, `BUILT_IN_PATCHES`), each with a comment saying why.
+- Call better-auth as a client: every call carries the request `clientRequest` makes. Without one, better-auth takes the
+  caller for server code. A change here gets a case in `src/client-request.test.ts`, compared with the call over HTTP.
 - Leave auth checks to better-auth: a resolver adds none of its own. Host rules go in `before` or `around`.
 - Make what GraphQL cannot express (open records, unions of unlike things, untyped values) the JSON scalar rather than
   a guess.

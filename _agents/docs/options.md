@@ -83,7 +83,7 @@ export const built = betterAuthGraphQL<Context>(auth, {
 
 ## Rules before every call
 
-`before` runs ahead of every call, and throwing refuses it. better-auth checks the session and ownership itself, but not rate limits: see [security.md](security.md).
+`before` runs ahead of every call, and throwing refuses it. better-auth checks the session and ownership itself, but applies neither its rate limits nor its router-wide CSRF check: see [security.md](security.md).
 
 ```ts
 import { betterAuthGraphQL } from '@cubicecho/graphql-better-auth';

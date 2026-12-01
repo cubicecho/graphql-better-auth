@@ -20,7 +20,7 @@ Every endpoint a client may call, except:
 | Routes with path parameters (`/callback/:id`, `/reset-password/:token`) | a browser is redirected to them |
 | `ok`, `error` | a health check and an HTML page |
 
-`include` and `exclude` narrow the rest. See [options.md](options.md).
+better-auth's `disabledPaths` doesn't apply here. `include` and `exclude` narrow the rest. See [options.md](options.md).
 
 ## Query or mutation
 
