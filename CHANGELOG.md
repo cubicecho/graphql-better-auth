@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/cubicecho/graphql-better-auth/compare/v1.1.2...v1.2.0) (2026-12-01)
+
+
+### Features
+
+* ship agent docs in the package ([e7ff89c](https://github.com/cubicecho/graphql-better-auth/commit/e7ff89c1737130f6173863325af4f0f8ab14c6b2))
+
 ## [1.1.2](https://github.com/cubicecho/graphql-better-auth/compare/v1.1.1...v1.1.2) (2026-12-01)
 
 
