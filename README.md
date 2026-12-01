@@ -20,7 +20,8 @@ Node 22 or later, ESM only. better-auth 1.7 or later, graphql 16 or 17.
 
 ## Quick start
 
-Save this as `quick-start.mjs` and run `node quick-start.mjs`.
+Save this as `quick-start.mjs` and run `node quick-start.mjs`. Keep `baseURL` in your own config: without it, better-auth refuses a
+sign-in from a browser, because a GraphQL request doesn't tell it its address.
 
 ```js
 import { applyBetterAuthGraphQL, betterAuthGraphQL } from '@cubicecho/graphql-better-auth';

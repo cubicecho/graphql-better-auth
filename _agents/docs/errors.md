@@ -21,7 +21,7 @@ Some endpoints fail by redirecting: spending a magic link twice redirects to `?e
 
 Anything else (another status, a database error) is thrown unchanged, so your server has to mask unexpected errors.
 
-Origin and redirect checks fail as `FORBIDDEN`, with an `authCode` of `INVALID_ORIGIN`, `MISSING_OR_NULL_ORIGIN` or `INVALID_CALLBACK_URL`. [security.md](security.md) lists the operations they cover.
+Origin and redirect checks fail as `FORBIDDEN`, with an `authCode` of `INVALID_ORIGIN`, `MISSING_OR_NULL_ORIGIN`, `INVALID_CALLBACK_URL`, `INVALID_ERROR_CALLBACK_URL`, `INVALID_NEW_USER_CALLBACK_URL` or `INVALID_REDIRECT_URL`. [security.md](security.md) lists the operations they cover.
 
 ## Change what clients see
 

@@ -101,7 +101,8 @@ export interface DescribeOptions {
 
 /**
  * Every endpoint of `auth` a client can call, as an operation. Left out: the
- * server-only ones (no path), the HTTP-only ones, and redirect targets.
+ * server-only ones (no path), the HTTP-only ones, redirect targets, and those
+ * the config turns off (`disabledPaths`).
  *
  * A GET is a query, unless it takes a `token` in its query string: those
  * (`verifyEmail`, `magicLinkVerify`, `deleteUserCallback`) spend a one-time
@@ -109,12 +110,13 @@ export interface DescribeOptions {
  */
 export function describeOperations(auth: AuthLike, options: DescribeOptions = {}): AuthOperation[] {
   const operations: AuthOperation[] = [];
+  const disabled = new Set(auth.options.disabledPaths);
   for (const [name, value] of Object.entries(auth.api)) {
     if (typeof value !== 'function') continue;
     const endpoint = value as AuthEndpoint;
     const path = endpoint.path;
     const metadata = endpoint.options?.metadata;
-    if (!path || path.includes(':') || HTTP_ONLY.has(name)) continue;
+    if (!path || path.includes(':') || HTTP_ONLY.has(name) || disabled.has(path)) continue;
     if (metadata?.SERVER_ONLY || metadata?.scope === 'server' || metadata?.isAction === false) continue;
 
     const rawMethod = endpoint.options?.method ?? 'GET';

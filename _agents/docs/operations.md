@@ -19,8 +19,9 @@ Every endpoint a client may call, except:
 | Endpoints with no path, or marked server-only (`setPassword`, `verifyApiKey`, `verifyPassword`) | better-auth doesn't offer them to clients |
 | Routes with path parameters (`/callback/:id`, `/reset-password/:token`) | a browser is redirected to them |
 | `ok`, `error` | a health check and an HTML page |
+| A path in better-auth's `disabledPaths` | the config turns it off |
 
-better-auth's `disabledPaths` doesn't apply here. `include` and `exclude` narrow the rest. See [options.md](options.md).
+`include` and `exclude` narrow the rest. See [options.md](options.md).
 
 ## Query or mutation
 

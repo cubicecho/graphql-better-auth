@@ -17,7 +17,8 @@ These run as they do over HTTP:
 - Session, freshness and ownership checks, better-auth's `hooks`, and database hooks.
 - What better-auth keeps for server code: arguments such as `userId` that a client may not name, and endpoints a plugin closes to clients. Both fail with the REST route's error.
 - The origin check of `signInEmail`, `signUpEmail`, `signInMagicLink` and `sendVerificationOTP`. It applies to a call with a cookie, `Origin`, `Referer` or `Sec-Fetch-*` header, and refuses it unless its `Origin` (else its `Referer`) is in `trustedOrigins`.
-- The check of `requestPasswordReset`'s `redirectTo` against `trustedOrigins`.
+- The check of `callbackURL`, `errorCallbackURL`, `newUserCallbackURL` and `redirectTo` against `trustedOrigins`. It runs on what is sent to better-auth, so it covers a value `around` sets too. A path on better-auth's own site, such as `/home`, always passes.
+- `disabledPaths`. The operation is left out of the schema. One that only the instance `auth(context)` returns disables, or a plugin does, is refused as `NOT_FOUND`.
 
 A refused origin or redirect is a `FORBIDDEN` error. See [errors.md](errors.md) for the codes.
 
@@ -29,22 +30,20 @@ These run only in better-auth's HTTP handler:
 | --- | --- | --- |
 | `rateLimit` | not applied | a limiter in `before`, or in front of the server |
 | Router-wide CSRF check of calls that carry a cookie | not applied beyond the operations named above | an origin check, or a required custom header, on the GraphQL endpoint when it takes cookies |
-| Router-wide check of `callbackURL`, `errorCallbackURL` and `newUserCallbackURL` | not applied | `omitArgs`, or set the value in `around` |
-| `disabledPaths` | not applied | `exclude` |
 | Plugin `onRequest` and `onResponse` hooks (such as captcha) and router `middlewares` | not run | the same check in `before` |
 
 ## Set `baseURL` and `trustedOrigins`
 
 `trustedOrigins` holds the origins of the pages that call your GraphQL endpoint. `baseURL`'s own origin is always trusted.
 
-- Set `baseURL`. Without it, better-auth has no origin of its own to trust on a GraphQL call, and refuses a sign-in from a browser whose origin `trustedOrigins` doesn't list.
-- With a `baseURL` of `allowedHosts`, set its `protocol` as well. It decides the scheme of emailed links.
-- With a string `baseURL`, `redirectTo` is checked against a fixed list. When `trustedOrigins` is a function, origins it adds only for a given request don't count there.
+- Set `baseURL`. Without it, better-auth has no origin of its own to trust on a GraphQL call, and refuses a sign-in from a browser, and an absolute `callbackURL`, whose origin `trustedOrigins` doesn't list.
+- With a `baseURL` of `allowedHosts` and no `protocol`, emailed links are `https`, and `http` on loopback. Set `protocol` for a host served over `http` anywhere else.
+- With a string `baseURL`, `requestPasswordReset` also checks `redirectTo` against a fixed list. When `trustedOrigins` is a function, origins it adds only for a given request don't count there.
 - better-auth turns its origin checks off under `NODE_ENV=test`. To test them, set `advanced: { disableOriginCheck: false, disableCSRFCheck: false }`.
 
 ## Serve an allowlist
 
-Always pass `include`. Then read each operation's arguments (`describeOperations` lists them) and omit redirects and what your clients have no use for:
+Always pass `include`. Then read each operation's arguments (`describeOperations` lists them) and omit what your clients have no use for:
 
 ```ts
 import { betterAuthGraphQL } from '@cubicecho/graphql-better-auth';

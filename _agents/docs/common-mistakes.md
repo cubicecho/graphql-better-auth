@@ -3,7 +3,6 @@
 Mistakes that are easy to make with this package, what each one does, and the fix.
 
 - [Relying on better-auth's rate limits and CSRF check](#relying-on-better-auths-rate-limits-and-csrf-check)
-- [Offering redirect arguments](#offering-redirect-arguments)
 - [Leaving out `baseURL` or `trustedOrigins`](#leaving-out-baseurl-or-trustedorigins)
 - [Serving everything](#serving-everything)
 - [Cookie sessions without `onResponseHeaders`](#cookie-sessions-without-onresponseheaders)
@@ -20,31 +19,9 @@ The snippets are the options to pass to `betterAuthGraphQL`, unless they show a 
 
 Both run in better-auth's HTTP handler, which a GraphQL call doesn't go through. `rateLimit` counts no GraphQL call, and a cookie-authenticated mutation such as `updateUser` gets no origin check from better-auth. Do both in `before` or in front of the server, as [security.md](security.md) shows.
 
-## Offering redirect arguments
-
-Only `requestPasswordReset`'s `redirectTo` is checked against `trustedOrigins` on the call. `callbackURL`, `errorCallbackURL` and `newUserCallbackURL` are not. Omit them, and set the one you need in `around`:
-
-```ts
-import type { BetterAuthGraphQLOptions } from '@cubicecho/graphql-better-auth';
-
-export const options: BetterAuthGraphQLOptions<{ headers: Headers }> = {
-  headers: (context) => context.headers,
-  include: ['signInSocial'],
-  operations: {
-    signInSocial: {
-      omitArgs: ['callbackURL', 'errorCallbackURL', 'newUserCallbackURL'],
-      around: async (call, next) => {
-        call.body.callbackURL = 'https://app.example.com/welcome';
-        return next();
-      },
-    },
-  },
-};
-```
-
 ## Leaving out `baseURL` or `trustedOrigins`
 
-Sign-in works from a script and fails with `Invalid origin` from a browser, because `signInEmail`, `signUpEmail`, `signInMagicLink` and `sendVerificationOTP` check the caller's `Origin`. Set `baseURL`, and list in `trustedOrigins` every other origin your pages are served from:
+Sign-in works from a script and fails with `Invalid origin` from a browser, because `signInEmail`, `signUpEmail`, `signInMagicLink` and `sendVerificationOTP` check the caller's `Origin`. A `callbackURL` on an origin `trustedOrigins` doesn't list fails with `INVALID_CALLBACK_URL`. Set `baseURL`, and list in `trustedOrigins` every other origin your pages are served from:
 
 ```ts
 import { betterAuth } from 'better-auth';
